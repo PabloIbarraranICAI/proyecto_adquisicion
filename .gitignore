@@ -1,0 +1,17 @@
+# Credenciales (token de football-data.org)
+.env
+
+# Salidas regenerables
+datasets_limpios/
+data/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Sistema
+.DS_Store
+Thumbs.db

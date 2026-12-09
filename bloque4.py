@@ -20,7 +20,7 @@ if not os.path.exists(ESTADIOS_PATH):
 
     cols = ["stadium_name", "capacity", "country", "city"]
 
-    estadios = pd.read_csv("datasetsWC26/worldcup_venues.csv", sep = ";")[cols].drop_duplicates(subset = "stadium_name")
+    estadios = pd.read_excel("estadios_mundial.xlsx")[cols].drop_duplicates(subset = "stadium_name")
 
     estadios["real_name"] = estadios["stadium_name"].str.extract(r"\((.+)\)")
 
@@ -81,6 +81,8 @@ label_dict = {
 }
 
 label_dict["goles_partido"] = "Goals per Game"
+label_dict["partidos"] = "Matches"
+label_dict["goles"] = "Goals"
 
 fig = px.scatter_map(
     data_frame = estadios_partido,
@@ -89,11 +91,11 @@ fig = px.scatter_map(
     center = {"lat": 38, "lon": -98}, # He buscado más o menos el centro norteamericano
     zoom = 2,
     map_style = "open-street-map",
-    size = "goles_partido", 
-    color = "country",
+    size = "partidos", 
+    color = "goles",
     template = "plotly",
     height = 600,
-    hover_data = ["city"],
+    hover_data = ["city", "goles_partido"],
     labels = label_dict,
     title = "2026 World Cup Venues"
 )

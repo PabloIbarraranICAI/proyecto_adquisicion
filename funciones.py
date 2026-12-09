@@ -4,6 +4,10 @@ import seaborn as sns # type: ignore
 import pandas as pd # type: ignore
 import matplotlib.pyplot as plt # type: ignore
 from sklearn.linear_model import LinearRegression # type: ignore
+import streamlit as st
+import requests
+import time
+
 
 
 
@@ -48,3 +52,43 @@ def create_compare_linear_interpolation(df:pd.DataFrame, col:str) -> pd.Series:
     plt.show()
 
     return df_imputed
+
+
+def weighted_column_sum(weights:dict, df:pd.DataFrame) -> pd.Series:
+    """Devuelve una suma ponderada de varias columnas de un DataFrame.
+
+    Args:
+        weights (dict): Diccionario de pesos asociados
+        df (pd.DataFrame): DataFrame del cual realizar la suma
+
+    Returns:
+        pd.Series: Resultado de la operación
+    """
+
+    return (
+        sum([
+            weight * df[col] for col, weight in weights.items()
+        ])
+    )
+
+
+# He tenido que usar el decorador st.cache_data para evitar llamadas a la API cada vez que seleccionásemos una nueva ronda
+@st.cache_data
+def get_location(stadium_name: str, url: str, headers:dict ) -> tuple[float, float]:
+    
+
+    params = {"q": stadium_name, "format": "json", "limit": 1}
+    
+    r = requests.get(url = url, headers = headers, params = params, timeout = 10)
+    r.raise_for_status()
+
+    time.sleep(1)
+
+    # Al limpiar los nombres de los estadios, las llamadas no fallan y devuelven la información esperada.
+    json = r.json()[0]
+
+    return (float(json["lat"]), float(json["lon"]))
+
+@st.cache_data
+def load_excel(path:str) -> pd.DataFrame:
+    return pd.read_excel(path)

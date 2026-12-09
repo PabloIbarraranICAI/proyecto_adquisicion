@@ -1,14 +1,3 @@
-"""
-BLOQUE 2: Análisis del Mundial 2026 con Plotly y Streamlit
-    Análisis 1: Ventanas de Partidos (gráficos 1-3)
-    Análisis 2: Rendimiento de Jugadores Clave (gráficos 4-6)
-    Análisis 3: Impacto Arbitral (gráficos 7-8)
-
-Uso:
-    streamlit run final.py
-
-Lee los Excel generados en el Bloque 1 (ejecute antes bloque1_limpieza_datos_grupo_15.py).
-"""
 import os
 import numpy as np
 import pandas as pd
@@ -33,7 +22,7 @@ def cargar_dataset(opciones):
     return pd.read_excel(opciones[0])
 
 
-# Cargamos los archivos generados en el Bloque 1 (primero la salida del script, datasets_limpios/, y si no la copia de la raíz)
+# Cargamos los archivos generados en el Bloque 1 (buscando en ruta local o en datasets_limpios)
 events = cargar_dataset(["./datasets_limpios/eventosWC26.xlsx", "eventosWC26.xlsx"])
 matches_2026 = cargar_dataset(["./datasets_limpios/partidosWC26.xlsx", "partidosWC26.xlsx"])
 players = cargar_dataset(["./datasets_limpios/jugadoresWC2026.xlsx", "jugadoresWC2026.xlsx"])

@@ -1,102 +1,110 @@
-# %%
-import pandas as pd
-import streamlit as st
-import plotly.express as px
-import funciones as f
+"""
+BLOQUE 4 - Apartado 7: dashboard interactivo de los estadios del Mundial 2026 (Streamlit + Plotly)
+
+Muestra un mapa de Norteamérica con cada estadio como una burbuja en su localización:
+    - tamaño de la burbuja = número de partidos jugados en el estadio
+    - color de la burbuja  = goles marcados en el estadio
+Incluye un selector de ronda (Fase de Grupos, 16avos, ...).
+
+Uso:
+    streamlit run bloque4.py
+
+Las coordenadas se leen de estadios.csv, generado por geocodificar_estadios.py (apartado 6).
+Si no existe, se generan en ese momento llamando a la API de OpenStreetMap.
+Los partidos se leen del Excel generado en el Bloque 1 (partidosWC26.xlsx).
+"""
+
 import os
 
+import pandas as pd
+import plotly.express as px
+import streamlit as st
 
-st.set_page_config(page_title = "Estadios del Mundial de 2026")
+import geocodificar_estadios as geo
+
+
+st.set_page_config(page_title="Estadios del Mundial de 2026", layout="wide")
 st.title("🏟️ Estadios del Mundial de 2026")
 
-URL = "https://nominatim.openstreetmap.org/search"
-# Nominatim pide un contacto en el User-Agent: se lee de la variable de entorno NOMINATIM_CONTACT
-CONTACT = os.environ.get("NOMINATIM_CONTACT", "")
-HEADERS = {"User-Agent": f"wc2026-av-project/1.0 ({CONTACT})" if CONTACT else "wc2026-av-project/1.0"} # Necesario para identificarse
-
 ESTADIOS_PATH = "estadios.csv"
+# Buscamos primero la salida del script del Bloque 1 y, si no existe, la copia de la raíz del repositorio
+RUTAS_PARTIDOS = ["datasets_limpios/partidosWC26.xlsx", "partidosWC26.xlsx"]
 
-if not os.path.exists(ESTADIOS_PATH):
-
-    cols = ["stadium_name", "capacity", "country", "city"]
-
-    estadios = pd.read_csv("datasetsWC26/worldcup_venues.csv", sep = ";")[cols].drop_duplicates(subset = "stadium_name")
-
-    estadios["real_name"] = estadios["stadium_name"].str.extract(r"\((.+)\)")
-
-    # Así ya obtenemos las iniciales de los países correctamente 
-    estadios["country"] = estadios["country"].str.upper()
-
-    # Al sólo ser dos valores, llenarlos manualmente con la capacidad exacta es la mejor opción
-    estadios.loc[estadios["real_name"] == "BMO Field", "capacity"] = 45736
-    estadios.loc[estadios["real_name"] == "Gillette Stadium", "capacity"] = 64146
+ORDEN_RONDAS = ["Group Stage", "Round of 32", "Round of 16", "Quarter-finals",
+                "Semi-finals", "Third-place match", "Final"]
+TODAS = "Todas las rondas"
 
 
-
-    # Para obtener el nombre de los estadios (entre paréntesis), tenemos que escapar el (), porque sino piensa que es un grupo de captura
-    results = estadios["real_name"].apply(f.get_location, url = URL, headers = HEADERS)
-
-
-    estadios["lat"], estadios["lon"] = (results.str[i] for i in range(2))
-
-    estadios.to_csv("estadios.csv", index = False)
-
-else: 
-    estadios = pd.read_csv(ESTADIOS_PATH)
+@st.cache_data
+def cargar_estadios() -> pd.DataFrame:
+    # Si todavía no tenemos las coordenadas, ejecutamos el script del apartado 6
+    if not os.path.exists(ESTADIOS_PATH):
+        return geo.geocodificar(geo.ENTRADA_POR_DEFECTO, ESTADIOS_PATH)
+    return pd.read_csv(ESTADIOS_PATH)
 
 
+@st.cache_data
+def cargar_partidos() -> pd.DataFrame:
+    ruta = next((r for r in RUTAS_PARTIDOS if os.path.exists(r)), RUTAS_PARTIDOS[-1])
+    partidos = pd.read_excel(ruta)
+    # Por si algún nombre de ronda viene con espacios de más
+    partidos["ronda"] = partidos["ronda"].str.strip()
+    partidos["goles_totales"] = partidos["marcador_local"] + partidos["marcador_visitante"]
+    return partidos
 
-matches = f.load_excel("matches_2026.xlsx")
 
-ronda = st.selectbox(label = "Ronda del Mundial", options = matches["ronda"].unique())
+estadios = cargar_estadios()
+partidos = cargar_partidos()
 
-matches_orig = matches.copy()
+rondas = [r for r in ORDEN_RONDAS if r in partidos["ronda"].unique()]
+ronda = st.selectbox("Ronda del Mundial", options=[TODAS] + rondas)
 
-matches = matches_orig[matches_orig["ronda"] == ronda].copy()
+partidos_ronda = partidos if ronda == TODAS else partidos[partidos["ronda"] == ronda]
 
-
-matches["goles_totales"] = matches["marcador_local"] + matches["marcador_visitante"]
-
-resumen_estadios:pd.DataFrame = matches.groupby(by = "estadio").agg(
-    partidos = ("fecha_partido", "nunique"),
-    goles = ("goles_totales", "sum")
+# Resumen por estadio: número de partidos y goles marcados en la ronda escogida
+resumen_estadios = partidos_ronda.groupby("estadio").agg(
+    partidos=("estadio", "size"),
+    goles=("goles_totales", "sum"),
 )
 
+mapa = estadios.merge(resumen_estadios, left_on="stadium_name", right_index=True, how="inner")
+mapa["goles_por_partido"] = (mapa["goles"] / mapa["partidos"]).round(2)
 
-
-for col in resumen_estadios.columns:
-    estadios[col] = estadios["stadium_name"].map(resumen_estadios[col])
-
-
-estadios["goles_partido"] = estadios["goles"] / estadios["partidos"]
-
-estadios_partido = estadios.dropna(subset = ["goles_partido"])
-
-
-cols_show = ["lat", "lon", "city", "country"]
-
-label_dict = {
-    col: col.capitalize()
-    for col in cols_show
-}
-
-label_dict["goles_partido"] = "Goals per Game"
+if mapa.empty:
+    st.warning("No hay partidos para la ronda seleccionada.")
+    st.stop()
 
 fig = px.scatter_map(
-    data_frame = estadios_partido,
-    lat = "lat", 
-    lon = "lon", 
-    center = {"lat": 38, "lon": -98}, # He buscado más o menos el centro norteamericano
-    zoom = 2,
-    map_style = "open-street-map",
-    size = "goles_partido", 
-    color = "country",
-    template = "plotly",
-    height = 600,
-    hover_data = ["city"],
-    labels = label_dict,
-    title = "2026 World Cup Venues"
+    data_frame=mapa,
+    lat="lat",
+    lon="lon",
+    center={"lat": 38, "lon": -98},  # más o menos el centro de Norteamérica
+    zoom=2.3,
+    map_style="open-street-map",
+    size="partidos",
+    color="goles",
+    color_continuous_scale="YlOrRd",
+    size_max=40,
+    height=650,
+    hover_name="real_name",
+    hover_data={"city": True, "country": True, "partidos": True, "goles": True,
+                "goles_por_partido": True, "lat": False, "lon": False},
+    labels={"partidos": "Partidos jugados", "goles": "Goles marcados",
+            "goles_por_partido": "Goles por partido", "city": "Ciudad", "country": "País"},
+    title=f"Estadios del Mundial 2026: {ronda}",
 )
 
+st.plotly_chart(fig, width="stretch")
 
-st.plotly_chart(fig)
+col1, col2, col3 = st.columns(3)
+col1.metric("Estadios utilizados", len(mapa))
+col2.metric("Partidos", int(mapa["partidos"].sum()))
+col3.metric("Goles", int(mapa["goles"].sum()))
+
+st.dataframe(
+    mapa[["real_name", "city", "country", "partidos", "goles", "goles_por_partido"]]
+    .sort_values(["partidos", "goles"], ascending=False)
+    .rename(columns={"real_name": "Estadio", "city": "Ciudad", "country": "País",
+                     "partidos": "Partidos", "goles": "Goles", "goles_por_partido": "Goles por partido"}),
+    hide_index=True,
+)

@@ -72,8 +72,6 @@ def weighted_column_sum(weights:dict, df:pd.DataFrame) -> pd.Series:
     )
 
 
-# He tenido que usar el decorador st.cache_data para evitar llamadas a la API cada vez que seleccionásemos una nueva ronda
-@st.cache_data
 def get_location(stadium_name: str, url: str, headers:dict ) -> tuple[float, float]:
     
 

@@ -21,16 +21,16 @@ Todos los comandos se ejecutan desde la raíz del repositorio.
 | 1 | Bloque 1 | `python bloque1_limpieza_datos_grupo_15.py` | Lee los CSV de `datasetsWC26/`, limpia e imputa los datos y genera `datasets_limpios/partidosWC26.xlsx`, `eventosWC26.xlsx` y `jugadoresWC2026.xlsx` |
 | 2 | Bloque 2 | `streamlit run final.py` | Dashboard con los tres análisis (Ventanas de Partidos, Rendimiento de Jugadores Clave e Impacto Arbitral) y sus conclusiones |
 | 3 | Bloque 3 | Abrir `bloque3_terminado_grupo15.pbix` en Power BI Desktop | Cuadro de mando por Selección |
-| 4 | Bloque 4 | `jupyter notebook bloque4_v21.ipynb` | Descarga las plantillas de football-data.org y analiza fechas de nacimiento y las 5 grandes ligas (necesita token, ver abajo) |
-| 5 | Bloque 4 | `streamlit run bloque4.py` | Obtiene las coordenadas de los estadios de `estadios_mundial.xlsx` con OpenStreetMap y muestra el mapa de Norteamérica con cada estadio como burbuja (tamaño = partidos jugados, color = goles marcados) y selector de ronda |
+| 4 | Bloque 4 | `jupyter notebook bloque4_api_futbol.ipynb` | Descarga las plantillas de football-data.org y analiza fechas de nacimiento y las 5 grandes ligas (necesita token, ver abajo) |
+| 5 | Bloque 4 | `streamlit run bloque4_api_estadios.py` | Obtiene las coordenadas de los estadios de `estadios_mundial.xlsx` con OpenStreetMap y muestra el mapa de Norteamérica con cada estadio como burbuja (tamaño = partidos jugados, color = goles marcados) y selector de ronda |
 
 En la raíz se incluye también una copia de los tres Excel del Bloque 1, de modo que los pasos 2 y 5 funcionan aunque no se haya ejecutado el paso 1. Si existe `datasets_limpios/`, se usa esa versión.
 
-`estadios.csv` ya está en el repositorio con las coordenadas. Si se borra, `bloque4.py` las vuelve a consultar a partir de `estadios_mundial.xlsx`.
+`estadios.csv` ya está en el repositorio con las coordenadas. Si se borra, `bloque4_api_estadios.py` las vuelve a consultar a partir de `estadios_mundial.xlsx`.
 
 ## Token de football-data.org (Bloque 4)
 
-El notebook `bloque4_v21.ipynb` lee el token de un fichero `.env`, que no se sube al repositorio. Para ejecutarlo:
+El notebook `bloque4_api_futbol.ipynb` lee el token de un fichero `.env`, que no se sube al repositorio. Para ejecutarlo:
 
 1. Regístrese gratis en https://www.football-data.org/ y copie el token que llega por correo.
 2. Cree en la raíz del repositorio un fichero `.env` con esta línea:
@@ -50,9 +50,9 @@ El notebook `bloque4_v21.ipynb` lee el token de un fichero `.env`, que no se sub
 | `final.py` | Bloque 2: dashboard de Streamlit (entregable) |
 | `bloque_2_apartados_2_3.ipynb`, `bloque_2_apartado_3.ipynb` | Bloque 2: notebooks de trabajo con los análisis y contrastes de hipótesis |
 | `bloque3_terminado_grupo15.pbix` | Bloque 3: cuadro de mando de Power BI |
-| `bloque4_v21.ipynb` | Bloque 4: API de football-data.org |
+| `bloque4_api_futbol.ipynb` | Bloque 4: API de football-data.org |
 | `estadios_mundial.xlsx`, `estadios.csv` | Bloque 4: estadios y sus coordenadas |
-| `bloque4.py` | Bloque 4: geolocalización de estadios con OpenStreetMap y mapa interactivo |
+| `bloque4_api_estadios.py` | Bloque 4: geolocalización de estadios con OpenStreetMap y mapa interactivo |
 | `funciones.py` | Funciones auxiliares compartidas |
 | `notebook.ipynb`, `matches_2026.xlsx` | Exploración inicial de los datos |
 
